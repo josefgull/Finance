@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Savings Simulator</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body { font-family: Arial; max-width: 900px; margin: auto; padding: 40px; }
+    input { margin: 5px; padding: 5px; width: 150px; }
+    .box { margin-top: 15px; padding: 10px; background: #f2f2f2; }
+  </style>
+</head>
+<body>
+
+<h1>Savings Simulator</h1>
+
+Initial Investment (€): <input type="number" id="initial" value="0"><br>
+Monthly Investment (€): <input type="number" id="monthly" value="500"><br>
+Expected Return (%): <input type="number" id="return" value="7"><br>
+Years: <input type="number" id="years" value="30"><br>
+<button onclick="calculate()">Calculate</button>
+
+<div class="box">  
+  <strong>Total Invested:</strong> €<span id="invested">0</span><br>
+  <strong>Final Value:</strong> €<span id="final">0</span><br>
+  <strong>Total Gain:</strong> €<span id="gain">0</span>
+</div>
+
+<div id="chart" style="margin-top:40px;"></div>
+
+<script>
+function calculate() {
+    const initial = parseFloat(document.getElementById("initial").value);
+    const monthly = parseFloat(document.getElementById("monthly").value);
+    const annualReturn = parseFloat(document.getElementById("return").value)/100;
+    const years = parseInt(document.getElementById("years").value);
+
+    const months = years * 12;
+    const monthlyRate = annualReturn/12;
+
+    let value = initial, invested = initial;
+    let x=[], portfolio=[], investedLine=[];
+
+    for (let m=1; m<=months; m++) {
+        invested += monthly;
+        value = (value + monthly)*(1+monthlyRate);
+        if (m % 12 === 0) {
+        x.push("Year "+(m/12));
+        portfolio.push(value);
+        investedLine.push(invested);
+        }
+}
+
+  document.getElementById("invested").innerText = invested.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById("final").innerText = value.toLocaleString(undefined,{maximumFractionDigits:2});
+  document.getElementById("gain").innerText = (value-invested).toLocaleString(undefined,{maximumFractionDigits:2});
+
+  Plotly.newPlot('chart', [
+    { x:x, y:portfolio, type:'scatter', mode:'lines', name:'Portfolio' },
+    { x:x, y:investedLine, type:'scatter', mode:'lines', name:'Invested' }
+  ], {
+    title:'Investment Growth Projection',
+    xaxis:{title:'Years'},
+    yaxis:{title:'Value (€)'},
+    hovermode:'x unified'
+  });
+}
+
+// Initial calculation on page load
+calculate();
+</script>
+
+</body>
+</html>
