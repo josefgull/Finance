@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Credit / Mortgage Calculator</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { font-family: Arial; max-width: 900px; margin: auto; padding: 40px; }
+        input { margin: 5px 0; padding: 5px; width: 150px; }
+        .box { margin-top: 15px; padding: 10px; background: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<h1>Credit / Mortgage Calculator</h1>
+
+<label>Loan Amount (€):</label><br>
+<input type="number" id="principal" value="300000"><br>
+
+<label>Annual Interest Rate (%):</label><br>
+<input type="number" id="rate" value="3.5" step="0.01"><br>
+
+<label>Loan Duration (Years):</label><br>
+<input type="number" id="years" value="25"><br><br>
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="box">
+    <strong>Monthly Payment:</strong> €<span id="monthly">0</span><br>
+    <strong>Total Interest:</strong> €<span id="interest">0</span><br>
+    <strong>Total Paid:</strong> €<span id="total">0</span>
+</div>
+
+<div id="chart" style="margin-top:40px;"></div>
+
+<script>
+function calculate() {
+    const principal = parseFloat(document.getElementById("principal").value);
+    const annualRate = parseFloat(document.getElementById("rate").value)/100;
+    const years = parseInt(document.getElementById("years").value);
+
+    const months = years * 12;
+    const monthlyRate = annualRate / 12;
+
+    // Monthly payment formula
+    const monthlyPayment = principal * (monthlyRate * Math.pow(1+monthlyRate, months)) / (Math.pow(1+monthlyRate, months) - 1);
+    const totalPaid = monthlyPayment * months;
+    const totalInterest = totalPaid - principal;
+
+    document.getElementById("monthly").innerText = monthlyPayment.toLocaleString(undefined,{maximumFractionDigits:2});
+    document.getElementById("interest").innerText = totalInterest.toLocaleString(undefined,{maximumFractionDigits:2});
+    document.getElementById("total").innerText = totalPaid.toLocaleString(undefined,{maximumFractionDigits:2});
+
+    // Generate amortization chart
+    let balance = principal;
+    let x = [];
+    let y = [];
+    for(let m=1; m<=months; m++){
+        const interestPayment = balance * monthlyRate;
+        const principalPayment = monthlyPayment - interestPayment;
+        balance -= principalPayment;
+        if(m % 12 === 0){
+            x.push("Year "+(m/12));
+            y.push(balance < 0 ? 0 : balance);
+        }
+    }
+
+    Plotly.newPlot('chart', [{
+        x: x,
+        y: y,
+        type: 'scatter',
+        mode: 'lines',
+        name: 'Remaining Balance'
+    }], {
+        title: 'Loan Amortization Over Time',
+        xaxis: {title: 'Years'},
+        yaxis: {title: 'Remaining Principal (€)'}
+    });
+}
+
+// Initial calculation on page load
+calculate();
+</script>
+
+</body>
+</html>

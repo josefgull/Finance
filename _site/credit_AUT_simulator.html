@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Austrian Rental Property Calculator</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { font-family: Arial; max-width: 1000px; margin: auto; padding: 40px; }
+        input { margin: 5px 0; padding: 5px; width: 150px; }
+        .box { margin-top: 15px; padding: 10px; background: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<h1>Austrian Rental Property Calculator</h1>
+
+<label>Loan Amount / Property Price (€)</label><br>
+<input type="number" id="credit" value="300000"><br>
+
+<label>Annual Interest Rate (%)</label><br>
+<input type="number" id="rate" value="3.5" step="0.01"><br>
+
+<label>Loan Duration (Years)</label><br>
+<input type="number" id="years" value="25"><br>
+
+<label>Monthly Rent Income (€)</label><br>
+<input type="number" id="rent" value="1200"><br>
+
+<label>Annual Depreciation (AfA %) </label><br>
+<input type="number" id="afa" value="1.5" step="0.01"><br><br>
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="box">
+    <strong>Monthly Payment:</strong> €<span id="monthly">0</span><br>
+    <strong>Total Interest:</strong> €<span id="interest">0</span><br>
+    <strong>Total Paid:</strong> €<span id="total">0</span><br>
+    <strong>Monthly Net Cash Flow (Rent − Interest − AfA):</strong> €<span id="net">0</span>
+</div>
+
+<div id="chart" style="margin-top:40px;"></div>
+
+<script>
+function calculate() {
+    const credit = parseFloat(document.getElementById("credit").value);
+    const annualRate = parseFloat(document.getElementById("rate").value)/100;
+    const years = parseInt(document.getElementById("years").value);
+    const rent = parseFloat(document.getElementById("rent").value);
+    const afaPercent = parseFloat(document.getElementById("afa").value)/100;
+
+    const months = years * 12;
+    const monthlyRate = annualRate / 12;
+
+    // Monthly loan payment
+    const monthlyPayment = credit * (monthlyRate * Math.pow(1+monthlyRate, months)) / (Math.pow(1+monthlyRate, months) - 1);
+    const totalPaid = monthlyPayment * months;
+    const totalInterest = totalPaid - credit;
+
+    // Monthly AfA
+    const monthlyAfa = credit * afaPercent / 12;
+
+    // Arrays for plotting
+    let balance = credit;
+    let x = [];
+    let balanceData = [];
+    let taxableIncomeData = [];
+    let cumulativeTaxable = 0;
+
+    for(let m=1; m<=months; m++){
+        const interestPayment = balance * monthlyRate;
+        const principalPayment = monthlyPayment - interestPayment;
+        balance -= principalPayment;
+
+        const netCash = rent - interestPayment - monthlyAfa;
+        cumulativeTaxable += netCash;
+
+        if(m % 12 === 0){
+            x.push("Year "+(m/12));
+            balanceData.push(balance < 0 ? 0 : balance);
+            taxableIncomeData.push(cumulativeTaxable);
+        }
+    }
+
+    // Display outputs
+    document.getElementById("monthly").innerText = monthlyPayment.toLocaleString(undefined,{maximumFractionDigits:2});
+    document.getElementById("interest").innerText = totalInterest.toLocaleString(undefined,{maximumFractionDigits:2});
+    document.getElementById("total").innerText = totalPaid.toLocaleString(undefined,{maximumFractionDigits:2});
+    const monthlyNet = rent - (totalInterest/months) - monthlyAfa;
+    document.getElementById("net").innerText = monthlyNet.toLocaleString(undefined,{maximumFractionDigits:2});
+
+    // Plot chart
+    Plotly.newPlot('chart', [
+        { x:x, y:balanceData, type:'scatter', mode:'lines', name:'Remaining Loan Balance' },
+        { x:x, y:taxableIncomeData, type:'scatter', mode:'lines', name:'Cumulative Taxable Cash Flow' }
+    ], {
+        title:'Loan Balance & Taxable Cash Flow Over Time',
+        xaxis:{title:'Years'},
+        yaxis:{title:'Amount (€)'},
+        hovermode:'x unified'
+    });
+}
+
+// Initial calculation
+calculate();
+</script>
+
+</body>
+</html>
